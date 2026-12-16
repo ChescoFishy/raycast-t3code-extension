@@ -88,40 +88,51 @@ export function providerIcon(driver: string, fallback = Icon.Gauge) {
   return logos.get(driver === "openai" ? "codex" : driver) ?? { source: fallback, tintColor: Color.SecondaryText };
 }
 
+function needsConnection(machine: Machine) {
+  return !machine.local && !machine.connected;
+}
+
 export function machineIcon(machine: Machine) {
   const { status } = health(machine);
   const color = status === "Inactive" ? Color.SecondaryText : status === "Overloaded" ? Color.Red : Color.Green;
-  return { value: deviceIcon(machine.device, color), tooltip: machine.name + " · " + status };
+  const detail = needsConnection(machine) ? "Not connected · Click to connect" : status;
+  return { value: deviceIcon(machine.device, color), tooltip: machine.name + " · " + detail };
 }
 
-const ramIcon = { source: "memory.svg", tintColor: Color.SecondaryText };
-
+// Raycast lines accessories up in columns across rows, so every machine gets the same
+// columns, and each icon has its own column so digit counts don't shift it.
 export function metrics(machine: Machine, selected: MachineMetric[] = defaultMetrics): Widget.Accessory[] {
   const h = health(machine);
-  if (!machine.local && !machine.connected)
-    return [{ text: "Connect", icon: Icon.Link, tooltip: "Connect in T3 Code Activity" }];
-  if (!machine.online) return [{ text: "Offline" }];
-  const metric = (icon: Image.ImageLike, value: string, tooltip: string) => ({
-    icon,
-    tooltip,
-    text: { value, color: parseInt(value) >= 90 ? Color.Red : Color.SecondaryText },
-  });
-  const accessories: Record<MachineMetric, () => Widget.Accessory> = {
-    cpu: () => metric(Icon.ComputerChip, h.cpu, "CPU usage"),
-    memory: () => metric(ramIcon, h.ram, "Memory used"),
-    diskUsage: () => metric(Icon.HardDrive, h.disk, "Disk used"),
-    diskSpace: () => ({
-      icon: Icon.HardDrive,
-      text: { value: h.diskFree, color: Color.SecondaryText },
-      tooltip: "Free disk space",
-    }),
-    threads: () => ({
-      icon: Icon.SpeechBubble,
-      text: { value: String(h.running ?? "—"), color: h.running ? Color.Green : Color.SecondaryText },
-      tooltip: "Active threads",
-    }),
+  const unavailable = needsConnection(machine)
+    ? "Not connected · Connect in T3 Code Activity"
+    : !machine.online
+      ? "Offline"
+      : undefined;
+  const reading = (value: string, alert = parseInt(value) >= 90) =>
+    unavailable ? "—" : { value, color: alert ? Color.Red : Color.SecondaryText };
+  const readings: Record<MachineMetric, [Icon | Image.Asset, string, Widget.Text]> = {
+    cpu: [Icon.ComputerChip, "CPU usage", reading(h.cpu)],
+    memory: ["memory.svg", "Memory used", reading(h.ram)],
+    diskUsage: [Icon.HardDrive, "Disk used", reading(h.disk)],
+    diskSpace: [Icon.HardDrive, "Free disk space", reading(h.diskFree, false)],
+    threads: [
+      Icon.SpeechBubble,
+      "Active threads",
+      unavailable ? "—" : { value: String(h.running ?? "—"), color: h.running ? Color.Green : Color.SecondaryText },
+    ],
   };
-  return selected.map((key) => accessories[key]());
+  return selected.flatMap((key) => {
+    const [icon, label, text] = readings[key];
+    const tooltip = unavailable ? label + " · " + unavailable : label;
+    return [
+      {
+        // The bundled RAM glyph needs a tint; built-in icons already use the accessory color.
+        icon: unavailable || key === "memory" ? { source: icon, tintColor: Color.SecondaryText } : icon,
+        tooltip,
+      },
+      { text: typeof text === "string" ? { value: text, color: Color.SecondaryText } : text, tooltip },
+    ];
+  });
 }
 
 export const workingSpinner = "working.svg";
