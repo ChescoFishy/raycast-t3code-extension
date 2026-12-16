@@ -1,16 +1,32 @@
 import type { Peer } from "./connection";
-import type { Machine, Provider, Resources, Source, Thread } from "./model";
+import { Device, Machine, Project, Provider, Resources, Source, Thread, threadActivity } from "./model";
 import { Rpc, Session } from "./rpc";
 
 export type View = "threads" | "providers" | "environments" | "overview";
 export type ShellEvent =
-  | { kind: "snapshot"; snapshot: { threads: Thread[] }; resolvedRepositoryIdentityRoots?: string[] }
+  | {
+      kind: "snapshot";
+      snapshot: { threads: Thread[]; projects?: Project[] };
+      resolvedRepositoryIdentityRoots?: string[];
+    }
+  | { kind: "project.updated"; project: Project }
+  | { kind: "project.removed"; projectId: string }
   | { kind: "thread.updated"; location: string; thread: Thread }
   | { kind: "thread.patched"; location: string; threadId: string; patch: Partial<Thread> }
   | { kind: "thread.removed"; threadId: string };
 
 type ConfigEvent =
-  | { type: "snapshot"; config: { providers: Provider[] } }
+  | {
+      type: "snapshot";
+      config: {
+        environment?: { platform?: { machine?: Device } };
+        settings?: { environmentIcon?: Device | null };
+        providers: Provider[];
+        usageLimitSources?: Source[];
+      };
+    }
+  | { type: "settingsUpdated"; payload: { settings: { environmentIcon?: Device | null } } }
+  | { type: "settingsPatched"; payload: { set: { environmentIcon?: Device | null }; reset?: string[] } }
   | { type: "providerStatuses"; payload: { providers: Provider[] } }
   | { type: "usageLimitSourcesUpdated"; payload: { sources: Source[] } }
   | { type: "hostPressureUpdated"; payload: Record<string, unknown> };
@@ -42,6 +58,23 @@ export function applyShell(threads: Map<string, Thread>, event: ShellEvent) {
   return true;
 }
 
+export function applyProjects(projects: Map<string, Project>, event: ShellEvent) {
+  switch (event.kind) {
+    case "snapshot":
+      if (!event.snapshot.projects) return false;
+      if (!event.resolvedRepositoryIdentityRoots) projects.clear();
+      for (const p of event.snapshot.projects) projects.set(p.id, p);
+      return true;
+    case "project.updated":
+      projects.set(event.project.id, event.project);
+      return true;
+    case "project.removed":
+      return projects.delete(event.projectId);
+    default:
+      return false;
+  }
+}
+
 export function watch(
   session: Session,
   view: View,
@@ -51,10 +84,38 @@ export function watch(
 ) {
   const timers: NodeJS.Timeout[] = [];
   const monitor = view === "environments" || view === "overview";
+  const usage = view === "providers" || view === "overview";
+  let hardware: Device = "server";
   let stopped = false;
   const threads = new Map<string, Thread>();
+  const projects = new Map<string, Project>();
+  const favicons = new Map<string, string>();
+  const requested = new Map<string, string>();
   function publish(patch: Partial<Machine>) {
     if (!stopped) update({ online: true, connected: true, ...patch });
+  }
+
+  // Let each T3 server discover its own icons, including files on linked machines.
+  function loadFavicon(client: Rpc, project: Project) {
+    const { id, workspaceRoot: cwd, faviconPath } = project;
+    const key = JSON.stringify([cwd, faviconPath]);
+    if (requested.get(id) === key) return;
+    requested.set(id, key);
+    favicons.delete(id);
+    client
+      .request<{ relativeUrl: string }>("assets.createUrl", {
+        resource: { _tag: "project-favicon", cwd, path: faviconPath ?? undefined },
+      })
+      .then(({ relativeUrl }) => {
+        if (stopped || requested.get(id) !== key || relativeUrl.endsWith("/project-favicon-missing")) return;
+        const url = new URL(relativeUrl, session.origin);
+        if (url.origin !== session.origin || !url.pathname.startsWith("/api/assets/")) return;
+        favicons.set(id, url.href);
+        publish({ favicons: new Map(favicons) });
+      })
+      .catch(() => {
+        // The project monogram remains available when the asset service is offline.
+      });
   }
 
   const rpc = new Rpc(
@@ -64,37 +125,56 @@ export function watch(
         "orchestration.subscribeShell",
         { omitIdleSubagents: true, omitOlderSettled: true },
         (event) => {
-          if (applyShell(threads, event)) publish({ threads: [...threads.values()] });
+          const changed = applyShell(threads, event);
+          const projectChange = view === "threads" && applyProjects(projects, event);
+          if (!changed && !projectChange) return;
+          const list = [...threads.values()];
+          if (view !== "threads") return publish({ threads: list });
+          for (const { thread } of threadActivity(list)) {
+            const project = thread.projectId && projects.get(thread.projectId);
+            if (project && !project.projectIcon) loadFavicon(client, project);
+          }
+          publish({ threads: list, projects: new Map(projects), favicons: new Map(favicons) });
         },
       );
-      if (view !== "threads") {
-        client.subscribe<ConfigEvent>(
-          "subscribeServerConfig",
-          {
-            omitKeybindings: true,
-            workspaceSnapshotsOnDemand: true,
-            providerCatalogsOnDemand: true,
-            usageLimitSources: view !== "environments",
-            hostPressure: monitor,
-          },
-          (event) => {
-            switch (event.type) {
-              case "snapshot":
-                publish({ providers: event.config.providers });
-                break;
-              case "providerStatuses":
-                publish({ providers: event.payload.providers });
-                break;
-              case "usageLimitSourcesUpdated":
-                publish({ sources: event.payload.sources });
-                break;
-              case "hostPressureUpdated":
-                publish({ severe: Object.values(event.payload).includes("severe") });
-                break;
-            }
-          },
-        );
-      }
+      client.subscribe<ConfigEvent>(
+        "subscribeServerConfig",
+        {
+          omitKeybindings: true,
+          workspaceSnapshotsOnDemand: true,
+          providerCatalogsOnDemand: true,
+          usageLimitSources: usage,
+          hostPressure: monitor,
+        },
+        (event) => {
+          switch (event.type) {
+            case "snapshot":
+              hardware = event.config.environment?.platform?.machine ?? "server";
+              publish({
+                device: event.config.settings?.environmentIcon ?? hardware,
+                ...(view !== "environments" && { providers: event.config.providers }),
+                ...(usage && { sources: event.config.usageLimitSources ?? [] }),
+              });
+              break;
+            case "settingsUpdated":
+              publish({ device: event.payload.settings.environmentIcon ?? hardware });
+              break;
+            case "settingsPatched":
+              if ("environmentIcon" in event.payload.set || event.payload.reset?.includes("environmentIcon"))
+                publish({ device: event.payload.set.environmentIcon ?? hardware });
+              break;
+            case "providerStatuses":
+              if (view !== "environments") publish({ providers: event.payload.providers });
+              break;
+            case "usageLimitSourcesUpdated":
+              if (usage) publish({ sources: event.payload.sources });
+              break;
+            case "hostPressureUpdated":
+              publish({ severe: Object.values(event.payload).includes("severe") });
+              break;
+          }
+        },
+      );
       if (monitor) {
         const sample = () =>
           client.request<Resources>("server.getHostResources", {}, 4500).then(

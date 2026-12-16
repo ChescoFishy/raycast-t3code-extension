@@ -34,8 +34,18 @@ export function useActivity(view: View) {
     const retry = () => {
       if (!stopped) timers.add(setTimeout(reload, 10000));
     };
+    let discovered = false;
     const publish = () => {
-      if (!stopped) setMachines([...rows.values()]);
+      if (stopped) return;
+      const machines = [...rows.values()];
+      setMachines(machines);
+      // Raycast may keep the first completed render as its snapshot. Include
+      // paired peers and their icons before reporting that the widget is ready.
+      if (
+        discovered &&
+        machines.every((m) => !watchers.has(m.id) || (m.device && m.threads && (view !== "providers" || m.providers)))
+      )
+        setLoading(false);
     };
     setLoading(true);
     setError(undefined);
@@ -52,7 +62,6 @@ export function useActivity(view: View) {
           view,
           (patch) => {
             rows.set(id, { ...rows.get(id)!, ...patch });
-            if (local && (view === "providers" ? patch.providers : patch.threads)) setLoading(false);
             publish();
           },
           (unauthorized) => {
@@ -94,6 +103,7 @@ export function useActivity(view: View) {
           if (session) listen(machine, session);
         }),
       );
+      discovered = true;
       publish();
     }
 

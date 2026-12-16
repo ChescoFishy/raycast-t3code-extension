@@ -10,6 +10,7 @@ test("streams T3 updates, host samples and linked machines over authenticated RP
   await once(server, "listening");
   const address = server.address();
   assert.ok(address && typeof address === "object");
+  const devices: string[] = [];
   server.on("connection", (socket, request) => {
     assert.equal(request.headers.authorization, "Bearer test");
     assert.equal(request.url, "/ws?orchestrationProtocol=2");
@@ -30,7 +31,18 @@ test("streams T3 updates, host samples and linked machines over authenticated RP
           );
           break;
         case "subscribeServerConfig":
-          chunk({ type: "snapshot", config: { providers: [{ instanceId: "test", enabled: true, driver: "codex" }] } });
+          chunk(
+            {
+              type: "snapshot",
+              config: {
+                environment: { platform: { machine: "laptop" } },
+                settings: { environmentIcon: "cloud" },
+                providers: [{ instanceId: "test", enabled: true, driver: "codex" }],
+              },
+            },
+            { type: "settingsPatched", payload: { set: { environmentIcon: "mac-mini" } } },
+            { type: "settingsUpdated", payload: { settings: { environmentIcon: null } } },
+          );
           break;
         case "server.getHostResources":
           exit({ cpuUtilization: 0.5, availableMemoryBytes: 2, totalMemoryBytes: 8 });
@@ -57,6 +69,7 @@ test("streams T3 updates, host samples and linked machines over authenticated RP
       session,
       "overview",
       (patch) => {
+        if (patch.device) devices.push(patch.device);
         Object.assign(m, patch);
         done();
       },
@@ -70,4 +83,6 @@ test("streams T3 updates, host samples and linked machines over authenticated RP
   assert.equal(health(m).ram, "75%");
   assert.equal(providerRows([m])[0].active, true);
   assert.equal(threadRows([m])[0].name, "X");
+  assert.deepEqual(devices, ["cloud", "mac-mini", "laptop"]);
+  assert.equal(threadRows([m])[0].device, "laptop");
 });

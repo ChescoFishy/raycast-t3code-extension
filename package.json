@@ -19,23 +19,160 @@
       "title": "Show T3 Code Activity",
       "description": "View threads, usage windows, and environments or connect a linked machine.",
       "mode": "view"
+    },
+    {
+      "name": "configure-rings",
+      "title": "Configure Provider Usage",
+      "description": "Choose providers, combine accounts into pools and customize ring and percentage colors.",
+      "mode": "view"
     }
   ],
   "widgets": [
     {
       "name": "threads",
       "title": "Thread Updates",
-      "description": "See threads needing input, or working threads when nothing is waiting."
+      "description": "See threads needing input, or working threads when nothing is waiting.",
+      "preferences": [
+        {
+          "name": "showProjectIcon",
+          "title": "Icons",
+          "label": "Project icon",
+          "description": "Show each thread's project icon on the left.",
+          "type": "checkbox",
+          "required": false,
+          "default": true
+        },
+        {
+          "name": "showLocalDevice",
+          "label": "This machine's icon",
+          "description": "Show the device icon on threads running on this Mac.",
+          "type": "checkbox",
+          "required": false,
+          "default": false
+        },
+        {
+          "name": "showRemoteDevices",
+          "label": "Other machines' icons",
+          "description": "Show the device icon on threads running on linked machines.",
+          "type": "checkbox",
+          "required": false,
+          "default": true
+        }
+      ]
     },
     {
-      "name": "providers",
+      "name": "providers-a",
       "title": "Provider Usage",
-      "description": "Track provider quotas and see which accounts are working."
+      "description": "Show quota left for accounts or custom pools with percentages, twin rings or nested rings."
     },
     {
       "name": "environments",
       "title": "Environments",
-      "description": "Monitor CPU, memory, and running threads on T3 Code machines."
+      "description": "Monitor up to three readings per T3 Code machine: CPU, memory, disk, and active threads.",
+      "preferences": [
+        {
+          "name": "metric1",
+          "title": "Status 1",
+          "description": "Machine reading to show in position 1. Choose None to show fewer.",
+          "type": "dropdown",
+          "required": false,
+          "default": "cpu",
+          "data": [
+            {
+              "title": "None",
+              "value": "none"
+            },
+            {
+              "title": "CPU Usage",
+              "value": "cpu"
+            },
+            {
+              "title": "Memory Usage",
+              "value": "memory"
+            },
+            {
+              "title": "Disk Space",
+              "value": "diskSpace"
+            },
+            {
+              "title": "Disk Usage",
+              "value": "diskUsage"
+            },
+            {
+              "title": "Active Threads",
+              "value": "threads"
+            }
+          ]
+        },
+        {
+          "name": "metric2",
+          "title": "Status 2",
+          "description": "Machine reading to show in position 2. Choose None to show fewer.",
+          "type": "dropdown",
+          "required": false,
+          "default": "memory",
+          "data": [
+            {
+              "title": "None",
+              "value": "none"
+            },
+            {
+              "title": "CPU Usage",
+              "value": "cpu"
+            },
+            {
+              "title": "Memory Usage",
+              "value": "memory"
+            },
+            {
+              "title": "Disk Space",
+              "value": "diskSpace"
+            },
+            {
+              "title": "Disk Usage",
+              "value": "diskUsage"
+            },
+            {
+              "title": "Active Threads",
+              "value": "threads"
+            }
+          ]
+        },
+        {
+          "name": "metric3",
+          "title": "Status 3",
+          "description": "Machine reading to show in position 3. Choose None to show fewer.",
+          "type": "dropdown",
+          "required": false,
+          "default": "threads",
+          "data": [
+            {
+              "title": "None",
+              "value": "none"
+            },
+            {
+              "title": "CPU Usage",
+              "value": "cpu"
+            },
+            {
+              "title": "Memory Usage",
+              "value": "memory"
+            },
+            {
+              "title": "Disk Space",
+              "value": "diskSpace"
+            },
+            {
+              "title": "Disk Usage",
+              "value": "diskUsage"
+            },
+            {
+              "title": "Active Threads",
+              "value": "threads"
+            }
+          ]
+        }
+      ]
     }
   ],
   "scripts": {
@@ -48,6 +185,7 @@
     "lint:local": "eslint src tests && prettier --check src tests package.json"
   },
   "dependencies": {
+    "@iconify-json/lucide": "^1.2.98",
     "@raycast/api": "^2.17.1",
     "ws": "^8.18.3"
   },

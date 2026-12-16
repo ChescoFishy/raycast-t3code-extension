@@ -10,8 +10,17 @@ import {
   Toast,
   Keyboard,
 } from "@raycast/api";
-import { health, providerRows, threadRows } from "./model";
-import { machineIcon, metrics, quotas, quotaText, ThreadAction, usePulse } from "./presentation";
+import { health, providerRows, quotaLabel, threadRows } from "./model";
+import {
+  deviceIcon,
+  machineIcon,
+  metrics,
+  providerIcon,
+  quotas,
+  quotaText,
+  ThreadAction,
+  workingSpinner,
+} from "./presentation";
 import { pair, useActivity } from "./use-activity";
 
 async function connect(id: string, name: string, reload: () => void) {
@@ -48,10 +57,10 @@ function Windows({ id }: { id: string }) {
           <List.Item
             key={i}
             icon={Icon.Gauge}
-            title={w.label}
+            title={quotaLabel(w)}
             accessories={[
               ...(w.resetsAt ? [{ text: "Resets " + new Date(w.resetsAt).toLocaleString() }] : []),
-              { tag: { ...quotaText(w), value: quotaText(w).value + " used" } },
+              { tag: quotaText(w, " left") },
             ]}
           />
         ))}
@@ -64,7 +73,6 @@ export default function Overview({ launchContext }: LaunchProps<{ launchContext:
   const { machines, loading, error, reload } = useActivity("overview");
   const threads = threadRows(machines);
   const providers = providerRows(machines);
-  const pulse = usePulse(providers.some((p) => p.active));
   const refresh = (
     <Action title="Refresh" icon={Icon.ArrowClockwise} onAction={reload} shortcut={Keyboard.Shortcut.Common.Refresh} />
   );
@@ -82,7 +90,7 @@ export default function Overview({ launchContext }: LaunchProps<{ launchContext:
             id={t.id}
             title={t.name}
             subtitle={t.machine}
-            icon={t.input ? Icon.SpeechBubbleImportant : Icon.CircleProgress}
+            icon={t.device ? deviceIcon(t.device) : undefined}
             accessories={[
               { tag: { value: t.input ?? "Working", color: t.input ? Color.Orange : Color.Blue } },
               { date: new Date(t.time) },
@@ -96,15 +104,15 @@ export default function Overview({ launchContext }: LaunchProps<{ launchContext:
           />
         ))}
       </List.Section>
-      <List.Section title="Provider Usage" subtitle="Quota used">
+      <List.Section title="Provider Usage" subtitle="Quota left">
         {providers.map((p) => (
           <List.Item
             key={p.id}
             id={p.id}
             title={p.name}
             subtitle={p.machine}
-            icon={p.active ? pulse : Icon.Gauge}
-            accessories={quotas(p.windows, p.hint)}
+            icon={providerIcon(p.driver)}
+            accessories={quotas(p.windows, p.hint, p.active ? workingSpinner : undefined)}
             actions={
               <ActionPanel>
                 <Action.Push title="Show All Limits" icon={Icon.Gauge} target={<Windows id={p.id} />} />
