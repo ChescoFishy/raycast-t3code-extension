@@ -1,0 +1,64 @@
+{
+  "$schema": "https://www.raycast.com/schemas/extension.json",
+  "name": "t3-code-widgets",
+  "title": "T3 Code",
+  "description": "Keep track of T3 Code threads, provider limits, and environment health from Raycast.",
+  "icon": "icon.png",
+  "author": "francesco_vega_scarabino",
+  "license": "MIT",
+  "categories": [
+    "Developer Tools",
+    "Productivity"
+  ],
+  "platforms": [
+    "macOS"
+  ],
+  "commands": [
+    {
+      "name": "overview",
+      "title": "Show T3 Code Activity",
+      "description": "View threads, usage windows, and environments or connect a linked machine.",
+      "mode": "view"
+    }
+  ],
+  "widgets": [
+    {
+      "name": "threads",
+      "title": "Thread Updates",
+      "description": "See threads needing input, or working threads when nothing is waiting."
+    },
+    {
+      "name": "providers",
+      "title": "Provider Usage",
+      "description": "Track provider quotas and see which accounts are working."
+    },
+    {
+      "name": "environments",
+      "title": "Environments",
+      "description": "Monitor CPU, memory, and running threads on T3 Code machines."
+    }
+  ],
+  "scripts": {
+    "build": "ray build",
+    "dev": "ray develop",
+    "lint": "ray lint",
+    "typecheck": "tsc --noEmit",
+    "test": "tsx --test tests/*.test.ts",
+    "bundle": "mkdir -p dist && ray bundle -o dist/t3-code-widgets.rayext",
+    "lint:local": "eslint src tests && prettier --check src tests package.json"
+  },
+  "dependencies": {
+    "@raycast/api": "^2.17.1",
+    "ws": "^8.18.3"
+  },
+  "devDependencies": {
+    "@raycast/eslint-config": "^2.2.0",
+    "@types/node": "^26.0.0",
+    "@types/react": "^19.0.0",
+    "@types/ws": "^8.18.1",
+    "eslint": "^10.0.0",
+    "prettier": "^3.5.0",
+    "tsx": "^4.20.0",
+    "typescript": "^5.9.3"
+  }
+}

@@ -1,0 +1,146 @@
+import {
+  Action,
+  ActionPanel,
+  Color,
+  confirmAlert,
+  Icon,
+  LaunchProps,
+  List,
+  showToast,
+  Toast,
+  Keyboard,
+} from "@raycast/api";
+import { health, providerRows, threadRows } from "./model";
+import { machineIcon, metrics, quotas, quotaText, ThreadAction, usePulse } from "./presentation";
+import { pair, useActivity } from "./use-activity";
+
+async function connect(id: string, name: string, reload: () => void) {
+  if (
+    !(await confirmAlert({
+      title: "Connect to " + name + "?",
+      message:
+        "Use the full-access T3 link to pair Raycast. This uses local access management for 45 seconds. The saved connection is read-only.",
+      primaryAction: { title: "Connect" },
+    }))
+  )
+    return;
+  const toast = await showToast({ style: Toast.Style.Animated, title: "Connecting to " + name });
+  try {
+    await pair(id);
+    toast.style = Toast.Style.Success;
+    toast.title = "Connected to " + name;
+    reload();
+  } catch (error) {
+    toast.style = Toast.Style.Failure;
+    toast.title = "Connection failed";
+    toast.message = error instanceof Error ? error.message : "Check T3 Code.";
+  }
+}
+
+function Windows({ id }: { id: string }) {
+  const { machines, loading, error } = useActivity("providers");
+  const provider = providerRows(machines).find((p) => p.id === id);
+  return (
+    <List navigationTitle={provider?.name ?? "Usage Limits"} isLoading={loading}>
+      <List.EmptyView title={error ?? provider?.hint ?? "No usage reported"} />
+      <List.Section title={provider?.name} subtitle={provider?.machine}>
+        {provider?.windows.map((w, i) => (
+          <List.Item
+            key={i}
+            icon={Icon.Gauge}
+            title={w.label}
+            accessories={[
+              ...(w.resetsAt ? [{ text: "Resets " + new Date(w.resetsAt).toLocaleString() }] : []),
+              { tag: { ...quotaText(w), value: quotaText(w).value + " used" } },
+            ]}
+          />
+        ))}
+      </List.Section>
+    </List>
+  );
+}
+
+export default function Overview({ launchContext }: LaunchProps<{ launchContext: { id?: string } }>) {
+  const { machines, loading, error, reload } = useActivity("overview");
+  const threads = threadRows(machines);
+  const providers = providerRows(machines);
+  const pulse = usePulse(providers.some((p) => p.active));
+  const refresh = (
+    <Action title="Refresh" icon={Icon.ArrowClockwise} onAction={reload} shortcut={Keyboard.Shortcut.Common.Refresh} />
+  );
+  return (
+    <List
+      isLoading={loading}
+      selectedItemId={launchContext?.id}
+      searchBarPlaceholder="Filter threads, providers, and environments"
+    >
+      <List.EmptyView title={error ?? "No activity"} />
+      <List.Section title={threads[0]?.input ? "Needs Input" : "Working"}>
+        {threads.map((t) => (
+          <List.Item
+            key={t.id}
+            id={t.id}
+            title={t.name}
+            subtitle={t.machine}
+            icon={t.input ? Icon.SpeechBubbleImportant : Icon.CircleProgress}
+            accessories={[
+              { tag: { value: t.input ?? "Working", color: t.input ? Color.Orange : Color.Blue } },
+              { date: new Date(t.time) },
+            ]}
+            actions={
+              <ActionPanel>
+                <ThreadAction url={t.url} />
+                {refresh}
+              </ActionPanel>
+            }
+          />
+        ))}
+      </List.Section>
+      <List.Section title="Provider Usage" subtitle="Quota used">
+        {providers.map((p) => (
+          <List.Item
+            key={p.id}
+            id={p.id}
+            title={p.name}
+            subtitle={p.machine}
+            icon={p.active ? pulse : Icon.Gauge}
+            accessories={quotas(p.windows, p.hint)}
+            actions={
+              <ActionPanel>
+                <Action.Push title="Show All Limits" icon={Icon.Gauge} target={<Windows id={p.id} />} />
+                {refresh}
+              </ActionPanel>
+            }
+          />
+        ))}
+      </List.Section>
+      <List.Section title="Environments" subtitle="CPU · Memory · Running threads">
+        {machines.map((m) => {
+          const needsPair = !m.local && !m.connected;
+          return (
+            <List.Item
+              key={m.id}
+              id={m.id}
+              title={m.name}
+              icon={machineIcon(m)}
+              subtitle={m.local && error ? error : health(m).status + (needsPair ? " · Connect for metrics" : "")}
+              accessories={metrics(m)}
+              actions={
+                <ActionPanel>
+                  {needsPair && (
+                    <Action
+                      title="Connect Environment"
+                      icon={Icon.Link}
+                      onAction={() => connect(m.id, m.name, reload)}
+                    />
+                  )}
+                  {refresh}
+                </ActionPanel>
+              }
+            />
+          );
+        })}
+      </List.Section>
+    </List>
+  );
+}

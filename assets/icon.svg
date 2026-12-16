@@ -1,4 +1,15 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
-  <rect width="64" height="64" rx="14" fill="#dc2626"/>
-  <text x="32" y="32" dy="0.35em" text-anchor="middle" font-family="ui-sans-serif, system-ui, -apple-system, sans-serif" font-size="26" font-weight="600" fill="#ffffff">RT</text>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <linearGradient id="bg" x2="0.85" y2="1">
+      <stop stop-color="#472440"/><stop offset="1" stop-color="#180f22"/>
+    </linearGradient>
+    <linearGradient id="ink" x2="0.25" y2="1">
+      <stop stop-color="#ffcee2"/><stop offset="1" stop-color="#ff6ba7"/>
+    </linearGradient>
+  </defs>
+  <rect x="14" y="14" width="484" height="484" rx="118" fill="url(#bg)" stroke="#6d3b5c" stroke-width="6"/>
+  <path fill="url(#ink)" d="M94 128h164l-11 52h-53l-32 152h-58l32-152H83zm190 0h147l-9 45-62 51q50 6 40 52-12 56-86 56h-78l11-51h72q22 0 25-15 3-13-17-13h-46l8-38 49-38h-64z"/>
+  <rect x="94" y="381" width="102" height="20" rx="10" fill="#fc71ad"/>
+  <rect x="213" y="381" width="102" height="20" rx="10" fill="#ac5e89"/>
+  <rect x="332" y="381" width="76" height="20" rx="10" fill="#623952"/>
 </svg>
