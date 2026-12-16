@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { Machine, period, providerRows, Quota, remainingPercent } from "../src/model";
-import { defaults, RingWindow, ringRows } from "../src/provider-rings";
+import { defaults, preferenceSettings, RingWindow, ringRows } from "../src/provider-rings";
 import { meterColor, quotaMeters } from "../src/quota-meter";
 
 function session(left: number, minutes = 300): Quota {
@@ -191,4 +191,42 @@ test("pools respect provider filters, leave unassigned rows separate and never d
   assert.equal(filtered.length, 1);
   assert.equal(filtered[0].driver, "claudeAgent");
   assert.equal(remainingPercent(filtered[0].windows[0]), 30);
+});
+
+test("widget settings choose the display and keep saved providers, pools and weights", () => {
+  const saved = {
+    ...defaults,
+    style: "nested" as const,
+    providers: ["claudeAgent"],
+    pools: [{ name: "Max", accounts: ["a"] }],
+    weights: { a: 5 },
+  };
+  // Raycast's defaults: twin rings and one row per account.
+  const plain = preferenceSettings({ display: "rings", grouping: "separate", calculation: "weighted" }, saved);
+  assert.deepEqual(plain, { ...saved, style: "rings", colors: ["", ""], textColors: ["", ""] });
+  const custom = preferenceSettings(
+    {
+      display: "none",
+      grouping: "pools",
+      calculation: "sum",
+      firstRing: "#7dcafb",
+      secondRing: "default",
+      firstPercent: "red",
+      secondPercent: "#ACB4C5",
+    },
+    saved,
+  );
+  assert.equal(custom.style, "none");
+  assert.equal(custom.grouping, "pools");
+  assert.equal(custom.calculation, "sum");
+  assert.deepEqual(custom.providers, ["claudeAgent"]);
+  assert.deepEqual(
+    [custom.colors, custom.textColors],
+    [
+      ["#7dcafb", ""],
+      ["", "#ACB4C5"],
+    ],
+  );
+  assert.deepEqual([custom.pools, custom.weights], [saved.pools, saved.weights]);
+  assert.equal(preferenceSettings({ display: "bogus", grouping: "?" }, defaults).style, "rings");
 });

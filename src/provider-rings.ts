@@ -36,6 +36,27 @@ const names = new Map([
   ["openrouter", "OpenRouter"],
 ]);
 
+function pick<T extends string>(value: unknown, options: readonly T[], fallback: T) {
+  return options.includes(value as T) ? (value as T) : fallback;
+}
+
+function hexColor(value: unknown) {
+  return typeof value === "string" && /^#[0-9a-f]{6}$/i.test(value) ? value : "";
+}
+
+// Widget settings choose how to display usage. Providers, pools and plan weights
+// depend on the user's own accounts, so Configure Providers and Pools saves them separately.
+export function preferenceSettings(prefs: Record<string, unknown>, saved: RingSettings): RingSettings {
+  return {
+    ...saved,
+    style: pick(prefs.display, ["rings", "nested", "none"] as const, "rings"),
+    grouping: pick(prefs.grouping, ["separate", "provider", "all", "pools"] as const, "separate"),
+    calculation: pick(prefs.calculation, ["weighted", "sum"] as const, "weighted"),
+    colors: [hexColor(prefs.firstRing), hexColor(prefs.secondRing)],
+    textColors: [hexColor(prefs.firstPercent), hexColor(prefs.secondPercent)],
+  };
+}
+
 export function providerKey(row: ProviderRow) {
   return row.driver === "openai" ? "codex" : row.driver || "source:" + row.name;
 }

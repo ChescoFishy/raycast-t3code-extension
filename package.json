@@ -22,8 +22,8 @@
     },
     {
       "name": "configure-rings",
-      "title": "Configure Provider Usage",
-      "description": "Choose providers, combine accounts into pools and customize ring and percentage colors.",
+      "title": "Configure Providers and Pools",
+      "description": "Choose which providers Provider Usage widgets show, which accounts share each custom pool, and plan weights.",
       "mode": "view"
     }
   ],
@@ -63,7 +63,345 @@
     {
       "name": "providers-a",
       "title": "Provider Usage",
-      "description": "Show quota left for accounts or custom pools with percentages, twin rings or nested rings."
+      "description": "Show quota left per account, provider or custom pool, as percentages, twin rings or nested rings.",
+      "preferences": [
+        {
+          "name": "display",
+          "title": "Display",
+          "description": "How to show quota left. Nested rings put the first period on the outside.",
+          "type": "dropdown",
+          "required": false,
+          "default": "rings",
+          "data": [
+            {
+              "title": "Twin Rings",
+              "value": "rings"
+            },
+            {
+              "title": "Nested Rings",
+              "value": "nested"
+            },
+            {
+              "title": "Percentages Only",
+              "value": "none"
+            }
+          ]
+        },
+        {
+          "name": "limit",
+          "title": "Maximum Providers",
+          "description": "Most rows to show. Raycast fits 3 rows up to third width, 6 at half and two-thirds width and 9 from three-quarters width.",
+          "type": "dropdown",
+          "required": false,
+          "default": "9",
+          "data": [
+            {
+              "title": "3",
+              "value": "3"
+            },
+            {
+              "title": "6",
+              "value": "6"
+            },
+            {
+              "title": "9",
+              "value": "9"
+            }
+          ]
+        },
+        {
+          "name": "grouping",
+          "title": "Accounts",
+          "description": "Show each account, combine accounts by provider or into one row, or use the pools from Configure Providers and Pools.",
+          "type": "dropdown",
+          "required": false,
+          "default": "separate",
+          "data": [
+            {
+              "title": "One Row per Account",
+              "value": "separate"
+            },
+            {
+              "title": "One Row per Provider",
+              "value": "provider"
+            },
+            {
+              "title": "One Row for All Accounts",
+              "value": "all"
+            },
+            {
+              "title": "Custom Pools",
+              "value": "pools"
+            }
+          ]
+        },
+        {
+          "name": "calculation",
+          "title": "Combined Quota",
+          "description": "How combined rows count quota left. Weighting uses each plan's size, set in Configure Providers and Pools.",
+          "type": "dropdown",
+          "required": false,
+          "default": "weighted",
+          "data": [
+            {
+              "title": "Weight by Subscription",
+              "value": "weighted"
+            },
+            {
+              "title": "Add Percentages",
+              "value": "sum"
+            }
+          ]
+        },
+        {
+          "name": "firstRing",
+          "title": "First Ring",
+          "description": "Color of the first period's ring, or the outer ring when nested.",
+          "type": "dropdown",
+          "required": false,
+          "default": "default",
+          "data": [
+            {
+              "title": "Default (Sky)",
+              "value": "default"
+            },
+            {
+              "title": "Sky",
+              "value": "#7dcafb"
+            },
+            {
+              "title": "Blue",
+              "value": "#618fff"
+            },
+            {
+              "title": "Lavender",
+              "value": "#baa5ff"
+            },
+            {
+              "title": "Purple",
+              "value": "#a274ff"
+            },
+            {
+              "title": "Pink",
+              "value": "#fa8dc5"
+            },
+            {
+              "title": "Coral",
+              "value": "#fc7979"
+            },
+            {
+              "title": "Orange",
+              "value": "#ffa958"
+            },
+            {
+              "title": "Yellow",
+              "value": "#f7d75c"
+            },
+            {
+              "title": "Lime",
+              "value": "#9dde64"
+            },
+            {
+              "title": "Green",
+              "value": "#54d699"
+            },
+            {
+              "title": "Teal",
+              "value": "#4adbd3"
+            },
+            {
+              "title": "Silver",
+              "value": "#acb4c5"
+            }
+          ]
+        },
+        {
+          "name": "secondRing",
+          "title": "Second Ring",
+          "description": "Color of the second period's ring, or the inner ring when nested.",
+          "type": "dropdown",
+          "required": false,
+          "default": "default",
+          "data": [
+            {
+              "title": "Default (Lavender)",
+              "value": "default"
+            },
+            {
+              "title": "Sky",
+              "value": "#7dcafb"
+            },
+            {
+              "title": "Blue",
+              "value": "#618fff"
+            },
+            {
+              "title": "Lavender",
+              "value": "#baa5ff"
+            },
+            {
+              "title": "Purple",
+              "value": "#a274ff"
+            },
+            {
+              "title": "Pink",
+              "value": "#fa8dc5"
+            },
+            {
+              "title": "Coral",
+              "value": "#fc7979"
+            },
+            {
+              "title": "Orange",
+              "value": "#ffa958"
+            },
+            {
+              "title": "Yellow",
+              "value": "#f7d75c"
+            },
+            {
+              "title": "Lime",
+              "value": "#9dde64"
+            },
+            {
+              "title": "Green",
+              "value": "#54d699"
+            },
+            {
+              "title": "Teal",
+              "value": "#4adbd3"
+            },
+            {
+              "title": "Silver",
+              "value": "#acb4c5"
+            }
+          ]
+        },
+        {
+          "name": "firstPercent",
+          "title": "First Percentage",
+          "description": "Color of the first period's percentage. Low quota turns orange at 25% and red at 10%.",
+          "type": "dropdown",
+          "required": false,
+          "default": "default",
+          "data": [
+            {
+              "title": "Default",
+              "value": "default"
+            },
+            {
+              "title": "Sky",
+              "value": "#7dcafb"
+            },
+            {
+              "title": "Blue",
+              "value": "#618fff"
+            },
+            {
+              "title": "Lavender",
+              "value": "#baa5ff"
+            },
+            {
+              "title": "Purple",
+              "value": "#a274ff"
+            },
+            {
+              "title": "Pink",
+              "value": "#fa8dc5"
+            },
+            {
+              "title": "Coral",
+              "value": "#fc7979"
+            },
+            {
+              "title": "Orange",
+              "value": "#ffa958"
+            },
+            {
+              "title": "Yellow",
+              "value": "#f7d75c"
+            },
+            {
+              "title": "Lime",
+              "value": "#9dde64"
+            },
+            {
+              "title": "Green",
+              "value": "#54d699"
+            },
+            {
+              "title": "Teal",
+              "value": "#4adbd3"
+            },
+            {
+              "title": "Silver",
+              "value": "#acb4c5"
+            }
+          ]
+        },
+        {
+          "name": "secondPercent",
+          "title": "Second Percentage",
+          "description": "Color of the second period's percentage. Low quota turns orange at 25% and red at 10%.",
+          "type": "dropdown",
+          "required": false,
+          "default": "default",
+          "data": [
+            {
+              "title": "Default",
+              "value": "default"
+            },
+            {
+              "title": "Sky",
+              "value": "#7dcafb"
+            },
+            {
+              "title": "Blue",
+              "value": "#618fff"
+            },
+            {
+              "title": "Lavender",
+              "value": "#baa5ff"
+            },
+            {
+              "title": "Purple",
+              "value": "#a274ff"
+            },
+            {
+              "title": "Pink",
+              "value": "#fa8dc5"
+            },
+            {
+              "title": "Coral",
+              "value": "#fc7979"
+            },
+            {
+              "title": "Orange",
+              "value": "#ffa958"
+            },
+            {
+              "title": "Yellow",
+              "value": "#f7d75c"
+            },
+            {
+              "title": "Lime",
+              "value": "#9dde64"
+            },
+            {
+              "title": "Green",
+              "value": "#54d699"
+            },
+            {
+              "title": "Teal",
+              "value": "#4adbd3"
+            },
+            {
+              "title": "Silver",
+              "value": "#acb4c5"
+            }
+          ]
+        }
+      ]
     },
     {
       "name": "environments",
