@@ -45,14 +45,30 @@ function initials(title: string) {
   return (first + (second ?? first)).toUpperCase();
 }
 
+// Raycast treats a string icon as a URL or file path unless it is an emoji. Linked
+// machines supply this value, so accept only a few emoji graphemes.
+function isEmoji(value: unknown): value is string {
+  if (typeof value !== "string" || value.length > 32) return false;
+  const graphemes = [...new Intl.Segmenter(undefined, { granularity: "grapheme" }).segment(value)];
+  return (
+    graphemes.length > 0 &&
+    graphemes.length <= 2 &&
+    graphemes.every(({ segment }) => /^(?:\p{Extended_Pictographic}|\p{Regional_Indicator})/u.test(segment)) &&
+    !/[:/.\\]/.test(value)
+  );
+}
+
 export function projectIcon(project: Project, favicon?: string) {
   const icon = project.projectIcon;
-  if (icon?.kind === "emoji") return icon.emoji;
+  if (icon?.kind === "emoji" && isEmoji(icon.emoji)) return icon.emoji;
   if (!icon && favicon) return favicon;
   const title = project.title.normalize("NFKC").trim();
   let hash = 0;
   for (const c of title.toLowerCase() || "project") hash = (hash * 31 + c.codePointAt(0)!) % palette.length;
-  const color = icon && Object.hasOwn(colors, icon.color) ? colors[icon.color as keyof typeof colors] : palette[hash];
+  const color =
+    icon && "color" in icon && Object.hasOwn(colors, icon.color)
+      ? colors[icon.color as keyof typeof colors]
+      : palette[hash];
   if (icon?.kind === "lucide") {
     const image = lucide(icon.name, color);
     if (image) return image;

@@ -91,6 +91,11 @@ test("project metadata snapshots merge and device-specific updates stay on the r
 test("project icons prefer custom artwork, then the favicon and then T3 initials", () => {
   const svg = (s: string) => Buffer.from(s.split(",")[1], "base64").toString();
   assert.equal(projectIcon({ ...project, projectIcon: { kind: "emoji", emoji: "🪐" } }, "url"), "🪐");
+  assert.equal(projectIcon({ ...project, projectIcon: { kind: "emoji", emoji: "👩‍💻" } }), "👩‍💻");
+  assert.equal(projectIcon({ ...project, projectIcon: { kind: "emoji", emoji: "🇮🇹" } }), "🇮🇹");
+  // Linked machines must not be able to make Raycast load a URL or file.
+  for (const emoji of ["https://example.com/x.png", "/etc/hosts", "🪐https://example.com", "icon.png", "🪐🪐🪐"])
+    assert.match(projectIcon({ ...project, projectIcon: { kind: "emoji", emoji } }), /^data:image\/svg\+xml;base64,/);
   assert.match(
     svg(projectIcon({ ...project, projectIcon: { kind: "monogram", text: "PO", color: "sky" } }, "url")),
     />PO</,
