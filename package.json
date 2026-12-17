@@ -25,6 +25,12 @@
       "title": "Configure Providers and Pools",
       "description": "Choose which providers Provider Usage widgets show, which accounts share each custom pool, and plan weights.",
       "mode": "view"
+    },
+    {
+      "name": "hidden-environments",
+      "title": "Hide Environments in Widgets",
+      "description": "Choose which machines the Environments and Thread Updates widgets leave out.",
+      "mode": "view"
     }
   ],
   "widgets": [
@@ -509,6 +515,15 @@
               "value": "threads"
             }
           ]
+        },
+        {
+          "name": "connectedFirst",
+          "title": "Order",
+          "label": "Connected machines first",
+          "description": "List machines showing readings first, then machines to link, then offline machines. Off keeps T3 Code's order.",
+          "type": "checkbox",
+          "required": false,
+          "default": true
         }
       ]
     }

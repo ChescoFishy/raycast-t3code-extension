@@ -3,12 +3,18 @@ import { Color, getPreferenceValues, Icon, Widget } from "@raycast/api";
 import { elapsedTime, threadRows } from "../model";
 import { CardActions, deviceIcon, providerIcon, workingSpinner } from "../presentation";
 import { projectIcon, subagentIcon } from "../project-icon";
+import { useHiddenMachines } from "../hidden-machines";
 import { useActivity } from "../use-activity";
 
 export default function Threads() {
   const { machines, loading, error } = useActivity("threads");
   // The elapsed-time timer re-renders every second. Only rebuild rows when machines change.
-  const rows = useMemo(() => threadRows(machines).slice(0, 6), [machines]);
+  const { hidden } = useHiddenMachines("threads", machines);
+  // Leave hidden machines out before ranking, so their input requests don't push other threads away.
+  const rows = useMemo(
+    () => threadRows(hidden?.size ? machines.filter((m) => !hidden.has(m.id)) : machines).slice(0, 6),
+    [machines, hidden],
+  );
   const { showProjectIcon, showLocalDevice, showRemoteDevices } = getPreferenceValues<Preferences.Widgets.Threads>();
   const [now, setNow] = useState(Date.now);
   const timing = rows.some((t) => t.startedAt);
@@ -19,7 +25,11 @@ export default function Threads() {
     return () => clearInterval(timer);
   }, [timing]);
   return (
-    <Widget.List layout="rows" isLoading={loading} actions={<CardActions url={rows[0]?.url} />}>
+    <Widget.List
+      layout="rows"
+      isLoading={loading || !hidden}
+      actions={<CardActions url={rows[0]?.url} hideEnvironments />}
+    >
       <Widget.EmptyState title={error ?? (loading ? "Checking threads…" : "No active threads")} />
       {rows.map((t) => {
         const accessories: Widget.Accessory[] = [];
@@ -47,7 +57,7 @@ export default function Threads() {
             }
             title={t.name}
             accessories={accessories}
-            actions={<CardActions url={t.url} />}
+            actions={<CardActions url={t.url} hideEnvironments />}
           />
         );
       })}

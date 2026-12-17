@@ -22,6 +22,7 @@ import {
   ThreadAction,
   workingSpinner,
 } from "./presentation";
+import { useHiddenMachines } from "./hidden-machines";
 import { pair, useActivity } from "./use-activity";
 
 async function connect(id: string, name: string, reload: () => void) {
@@ -74,6 +75,30 @@ export default function Overview({ launchContext }: LaunchProps<{ launchContext:
   const { machines, loading, error, reload } = useActivity("overview");
   const threads = useMemo(() => threadRows(machines), [machines]);
   const providers = useMemo(() => providerRows(machines), [machines]);
+  const environmentsHidden = useHiddenMachines("environments");
+  const threadsHidden = useHiddenMachines("threads");
+  const hideAction = (list: "environments" | "threads", id: string, name: string) => {
+    const { hidden, toggle } = list === "environments" ? environmentsHidden : threadsHidden;
+    const isHidden = !!hidden?.has(id);
+    const widget = list === "environments" ? "Environments" : "Thread Updates";
+    const what = list === "environments" ? "" : "Threads ";
+    return (
+      <Action
+        key={list}
+        title={(isHidden ? "Show " : "Hide ") + what + "in " + widget}
+        icon={isHidden ? Icon.Eye : Icon.EyeDisabled}
+        shortcut={{ modifiers: ["cmd", "shift"], key: list === "environments" ? "h" : "t" }}
+        onAction={async () => {
+          const nowHidden = await toggle(id);
+          await showToast({
+            style: Toast.Style.Success,
+            title: (nowHidden ? "Hidden " : "Showing ") + (list === "environments" ? name : name + "'s threads"),
+            message: (nowHidden ? "Removed from the " : "Back in the ") + widget + " widget",
+          });
+        }}
+      />
+    );
+  };
   const refresh = (
     <Action title="Refresh" icon={Icon.ArrowClockwise} onAction={reload} shortcut={Keyboard.Shortcut.Common.Refresh} />
   );
@@ -100,6 +125,7 @@ export default function Overview({ launchContext }: LaunchProps<{ launchContext:
               <ActionPanel>
                 <ThreadAction url={t.url} />
                 {refresh}
+                {hideAction("threads", t.machineId, t.machine)}
               </ActionPanel>
             }
           />
@@ -126,13 +152,20 @@ export default function Overview({ launchContext }: LaunchProps<{ launchContext:
       <List.Section title="Environments" subtitle="CPU · Memory · Running threads">
         {machines.map((m) => {
           const needsPair = !m.local && !m.connected;
+          const hiddenIn = [
+            environmentsHidden.hidden?.has(m.id) && "Environments",
+            threadsHidden.hidden?.has(m.id) && "Thread Updates",
+          ].filter(Boolean);
           return (
             <List.Item
               key={m.id}
               id={m.id}
               title={m.name}
               icon={machineIcon(m)}
-              subtitle={m.local && error ? error : health(m).status + (needsPair ? " · Connect for metrics" : "")}
+              subtitle={
+                (m.local && error ? error : health(m).status + (needsPair ? " · Link for metrics" : "")) +
+                (hiddenIn.length ? " · Hidden in " + hiddenIn.join(" and ") : "")
+              }
               accessories={metrics(m)}
               actions={
                 <ActionPanel>
@@ -144,6 +177,8 @@ export default function Overview({ launchContext }: LaunchProps<{ launchContext:
                     />
                   )}
                   {refresh}
+                  {hideAction("environments", m.id, m.name)}
+                  {hideAction("threads", m.id, m.name)}
                 </ActionPanel>
               }
             />

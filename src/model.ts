@@ -193,6 +193,7 @@ export function threadRows(machines: Machine[]) {
           id: m.id + "/" + t.id,
           name: t.title || "Untitled thread",
           machine: m.name,
+          machineId: m.id,
           local: !!m.local,
           device: m.device ?? "server",
           project,
@@ -414,6 +415,19 @@ const validMetrics = new Set<string>(machineMetrics);
 // Up to three distinct metrics, in the order chosen. Blank or unknown choices are skipped.
 export function chosenMetrics(choices: (string | undefined)[]) {
   return [...new Set(choices.filter((c): c is MachineMetric => !!c && validMetrics.has(c)))].slice(0, 3);
+}
+
+// 0: reachable with readings, 1: reachable but not linked yet, 2: offline.
+function reachability(m: Machine) {
+  if (!m.online) return 2;
+  return m.local || m.connected ? 0 : 1;
+}
+
+// Drops hidden machines and, when asked, moves linked machines first and offline ones
+// last, keeping T3's order within each group.
+export function arrangeMachines(machines: Machine[], connectedFirst: boolean, hidden?: ReadonlySet<string>) {
+  const shown = hidden?.size ? machines.filter((m) => !hidden.has(m.id)) : machines;
+  return connectedFirst ? [...shown].sort((a, b) => reachability(a) - reachability(b)) : shown;
 }
 
 const units = ["B", "KB", "MB", "GB", "TB", "PB"];

@@ -44,7 +44,17 @@ export function ThreadAction({ url }: { url: string }) {
   return <Action title="Open Thread in T3 Code" icon="icon.png" onAction={() => open(url)} />;
 }
 
-export function CardActions({ id, url, configureUsage }: { id?: string; url?: string; configureUsage?: boolean }) {
+export function CardActions({
+  id,
+  url,
+  configureUsage,
+  hideEnvironments,
+}: {
+  id?: string;
+  url?: string;
+  configureUsage?: boolean;
+  hideEnvironments?: boolean;
+}) {
   return (
     <ActionPanel>
       {url && <ThreadAction url={url} />}
@@ -54,6 +64,13 @@ export function CardActions({ id, url, configureUsage }: { id?: string; url?: st
           title="Configure Providers and Pools"
           icon={Icon.Gear}
           onAction={() => launchCommand({ name: "configure-rings", type: LaunchType.UserInitiated })}
+        />
+      )}
+      {hideEnvironments && (
+        <Action
+          title="Hide Environments in Widgets"
+          icon={Icon.EyeDisabled}
+          onAction={() => launchCommand({ name: "hidden-environments", type: LaunchType.UserInitiated })}
         />
       )}
     </ActionPanel>
@@ -100,10 +117,14 @@ function metric(icon: Image.ImageLike, value: string, tooltip: string): Widget.A
   return { icon, tooltip, text: { value, color: parseInt(value) >= 90 ? Color.Red : Color.SecondaryText } };
 }
 
+const offlineIcon = { source: Icon.WifiDisabled, tintColor: Color.SecondaryText };
+
 export function metrics(machine: Machine, selected: MachineMetric[] = defaultMetrics): Widget.Accessory[] {
+  // Unreachable machines show the offline icon, paired or not. An unpaired machine
+  // shows Link again once link discovery reports it reachable.
+  if (!machine.online) return [{ icon: offlineIcon, tooltip: "Offline" }];
   if (!machine.local && !machine.connected)
-    return [{ text: "Connect", icon: Icon.Link, tooltip: "Connect in T3 Code Activity" }];
-  if (!machine.online) return [{ text: "Offline" }];
+    return [{ text: "Link", icon: Icon.Link, tooltip: "Link in T3 Code Activity" }];
   const h = health(machine);
   return selected.map((key): Widget.Accessory => {
     switch (key) {

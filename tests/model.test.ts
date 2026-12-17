@@ -4,6 +4,7 @@ import {
   Machine,
   Provider,
   Thread,
+  arrangeMachines,
   chosenMetrics,
   health,
   period,
@@ -282,4 +283,29 @@ test("uses compact periods and preserves model names in detail", () => {
   assert.equal(period({ ...short, windowDurationMins: 90 }), "90m");
   assert.equal(quotaLabel({ ...short, label: "Model A · Session" }), "Model A · 5h");
   assert.equal(quotaLabel({ ...short, windowDurationMins: undefined }), "Now");
+});
+
+test("environments list connected machines first and leave out hidden ones", () => {
+  const machine = (id: string, extra: Partial<Machine>): Machine => ({ id, name: id, online: true, ...extra });
+  const machines = [
+    machine("Offline Box", { online: false, connected: true }),
+    machine("To Link", {}),
+    machine("Laptop", { connected: true }),
+    machine("This Mac", { local: true }),
+    machine("Old Server", { online: false }),
+  ];
+  const names = (list: Machine[]) => list.map((m) => m.name);
+  assert.deepEqual(names(arrangeMachines(machines, false)), names(machines));
+  assert.deepEqual(names(arrangeMachines(machines, true)), [
+    "Laptop",
+    "This Mac",
+    "To Link",
+    "Offline Box",
+    "Old Server",
+  ]);
+  assert.deepEqual(names(arrangeMachines(machines, true, new Set(["Laptop", "Old Server"]))), [
+    "This Mac",
+    "To Link",
+    "Offline Box",
+  ]);
 });

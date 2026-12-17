@@ -2,7 +2,7 @@
 
 # T3 Code for Raycast
 
-Three [Raycast widgets](https://developers.raycast.com/api-reference/widget) and the **Show T3 Code Activity** and **Configure Providers and Pools** commands for macOS. Tested against T3 Code 0.1.16 and built with Raycast API 2.17.1.
+Three [Raycast widgets](https://developers.raycast.com/api-reference/widget) and the **Show T3 Code Activity**, **Configure Providers and Pools** and **Hide Environments in Widgets** commands for macOS. Tested against T3 Code 0.1.16 and built with Raycast API 2.17.1.
 
 ## Get started
 
@@ -15,7 +15,7 @@ Three [Raycast widgets](https://developers.raycast.com/api-reference/widget) and
 
 - **Thread Updates** prioritizes questions, approvals, sign-in requests, guest messages, and plans ready for review across connected machines. When nothing needs attention, it shows working threads or “No active threads”. The left icon shows the T3 project. Hover over it for the project name. Threads on linked machines also show a device icon. The bot icon counts running subagents and disappears at zero. The timer shows seconds for the first minute, then whole minutes, then hours and minutes. The rightmost logo shows the selected model family or provider. Click a thread to open it.
 - **Provider Usage** shows the percentage of quota left in up to two periods per account. For example, `5h` and `7d` show five-hour and seven-day quotas. If several models share a period, the card shows the lowest remaining percentage. Orange means 25% or less remains, and red means 10% or less. A spinning white ring indicates a working provider. Hover over the logo for machine names or a percentage for reset details. Select a provider in the overview for all its limits.
-- **Environments** shows CPU usage, memory used, and active threads by default. Green means reachable, grey means inactive, and red means T3 reports severe pressure or CPU or memory usage is at least 90%. Click a row marked **Connect** to open the overview and pair the machine. A dash means no reading. A zero is a measured value.
+- **Environments** shows CPU usage, memory used, and active threads by default. Green means reachable, grey means inactive, and red means T3 reports severe pressure or CPU or memory usage is at least 90%. Click a row marked **Link** to open the overview and pair the machine. A crossed-out Wi-Fi icon means the machine is offline. An unpaired machine shows **Link** again once link discovery finds it reachable. A dash means no reading. A zero is a measured value. By default, machines with readings come first, then machines to link, then offline ones. Turn off **Connected machines first** in the widget's settings to keep T3 Code's order. To leave a machine out of every Environments card, right-click it in **Show T3 Code Activity** and choose **Hide in Environments** (⌘⇧H). Choose **Hide Threads in Thread Updates** (⌘⇧T) to leave its threads out of every Thread Updates card. The same actions show them again. To see and edit the full list for both widgets, right-click either card and choose **Hide Environments in Widgets**, or run that command from Raycast.
 
 The extension groups usage by provider, account and workspace across connected machines. It prefers the newest reading with usable limits. When a machine omits account details, multiple matching reset timestamps for the same provider instance can identify a shared quota. Identical percentages alone never merge accounts.
 
