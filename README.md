@@ -7,7 +7,7 @@ Three [Raycast widgets](https://developers.raycast.com/api-reference/widget) and
 ## Get started
 
 1. Start T3 Code on this Mac. The extension uses the local T3 server and the CLI installed at `~/.t3/bin/t3`. If the CLI is missing, install it from T3 Code.
-2. Open the built `dist/t3-code-widgets.rayext` file in Raycast, or use the development setup below.
+2. Install the extension from the Raycast Store, or use the development setup below.
 3. Run **Manage Widgets** in Raycast, search for **T3 Code**, and add **Thread Updates**, **Provider Usage**, and **Environments**. Widen cards if long names get cut off.
 4. For each linked machine, run **Show T3 Code Activity**, select its row under **Environments**, and choose **Connect Environment**. Check the machine name and confirm. This needs a full-access T3 link and a reachable HTTPS address. Until paired, the row shows link availability and dashes for unknown metrics.
 
