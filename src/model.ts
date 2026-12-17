@@ -182,6 +182,12 @@ export function threadActivity(threads: Thread[]) {
   });
 }
 
+// Raycast drops items after the twelfth, even on cards wide enough for more pages.
+export function widgetRows<T>(items: readonly T[], preference: string | undefined) {
+  const limit = Number(preference);
+  return items.slice(0, [3, 6, 9, 12].includes(limit) ? limit : 9);
+}
+
 export function threadRows(machines: Machine[]) {
   const rows = machines
     .filter((m) => m.online)

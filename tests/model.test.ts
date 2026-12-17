@@ -13,6 +13,7 @@ import {
   remainingPercent,
   summaryWindows,
   threadRows,
+  widgetRows,
 } from "../src/model";
 import { applyShell } from "../src/watch";
 
@@ -35,6 +36,16 @@ const local: Machine = {
     { instanceId: "off", driver: "claude", enabled: false },
   ],
 };
+
+test("widget lists default to nine rows and honor each native paging limit", () => {
+  const items = Array.from({ length: 30 }, (_, index) => index + 1);
+  for (const value of [undefined, "invalid", "15", "18", "27"]) {
+    assert.deepEqual(widgetRows(items, value), items.slice(0, 9));
+  }
+  for (const limit of [3, 6, 9, 12]) {
+    assert.deepEqual(widgetRows(items, String(limit)), items.slice(0, limit));
+  }
+});
 
 test("prioritizes input across all environments, newest request first", () => {
   const remote = {

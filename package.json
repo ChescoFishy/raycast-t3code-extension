@@ -63,6 +63,32 @@
           "type": "checkbox",
           "required": false,
           "default": true
+        },
+        {
+          "name": "limit",
+          "title": "Maximum Threads",
+          "description": "Maximum rows to show. Raycast pages through rows that don’t fit on the card.",
+          "type": "dropdown",
+          "required": false,
+          "default": "9",
+          "data": [
+            {
+              "title": "3",
+              "value": "3"
+            },
+            {
+              "title": "6",
+              "value": "6"
+            },
+            {
+              "title": "9",
+              "value": "9"
+            },
+            {
+              "title": "12",
+              "value": "12"
+            }
+          ]
         }
       ]
     },
@@ -96,7 +122,7 @@
         {
           "name": "limit",
           "title": "Maximum Providers",
-          "description": "Most rows to show. Raycast fits 3 rows up to third width, 6 at half and two-thirds width and 9 from three-quarters width.",
+          "description": "Maximum rows to show. Raycast pages through rows that don’t fit on the card.",
           "type": "dropdown",
           "required": false,
           "default": "9",
@@ -112,6 +138,10 @@
             {
               "title": "9",
               "value": "9"
+            },
+            {
+              "title": "12",
+              "value": "12"
             }
           ]
         },
@@ -524,6 +554,32 @@
           "type": "checkbox",
           "required": false,
           "default": true
+        },
+        {
+          "name": "limit",
+          "title": "Maximum Environments",
+          "description": "Maximum rows to show. Raycast pages through rows that don’t fit on the card.",
+          "type": "dropdown",
+          "required": false,
+          "default": "9",
+          "data": [
+            {
+              "title": "3",
+              "value": "3"
+            },
+            {
+              "title": "6",
+              "value": "6"
+            },
+            {
+              "title": "9",
+              "value": "9"
+            },
+            {
+              "title": "12",
+              "value": "12"
+            }
+          ]
         }
       ]
     }

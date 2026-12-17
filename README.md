@@ -19,11 +19,11 @@ Three [Raycast widgets](https://developers.raycast.com/api-reference/widget) and
 
 The extension groups usage by provider, account and workspace across connected machines. It prefers the newest reading with usable limits. When a machine omits account details, multiple matching reset timestamps for the same provider instance can identify a shared quota. Identical percentages alone never merge accounts.
 
-**Provider Usage** shows up to nine providers across all connected machines. Raycast fits nine rows at three-quarter or full width, six at half or two-thirds width and three on smaller cards. **Thread Updates** shows up to six threads. **Environments** shows up to 12 machines. Open **Show T3 Code Activity** for the full lists. Thread and provider changes stream while the cards are visible. Resource readings refresh every five seconds and link discovery runs every 30 seconds. Raycast can briefly show its last saved card on reopening.
+Raycast fits nine rows at three-quarter or full width, six at half or two-thirds width and three on smaller cards. Rows that don't fit go on extra pages, shown as dots on the card's right edge. Open **Show T3 Code Activity** for the full lists. Thread and provider changes stream while the cards are visible. Resource readings refresh every five seconds and link discovery runs every 30 seconds. Raycast can briefly show its last saved card on reopening.
 
 ## Widget settings
 
-Open a widget's settings in Raycast to change what it shows.
+Set **Maximum Threads**, **Maximum Environments**, or **Maximum Providers** on each card to 3, 6, 9, or 12 rows. All three default to 9. The limit applies after filtering and grouping. Raycast handles paging automatically. On a wide card with 12 rows, the first page shows 9 and the second shows 3.
 
 - **Thread Updates** can hide the project icon, show this Mac's device icon on local threads (off by default), or hide the device icons of linked machines.
 - **Environments** shows up to three readings per machine, chosen under **Status 1** to **Status 3**: CPU usage, memory usage, free disk space, disk usage, or active threads. Choose **None** to show fewer. Only readings T3 Code reports are offered, so GPU and temperature readings aren't available.
@@ -33,7 +33,6 @@ Open a widget's settings in Raycast to change what it shows.
 Open a **Provider Usage** widget's settings in Raycast. Each pinned widget keeps its own settings.
 
 - **Display** switches between twin rings, nested rings, and percentages only. In nested mode the outer ring represents the first period.
-- **Maximum Providers** shows at most 3, 6, or 9 rows. Raycast decides how many fit at each width.
 - **Accounts** defaults to one row per account. Combine accounts by provider, show all accounts in one row, or choose **Custom Pools** to use the pools described below.
 - **Combined Quota** chooses how combined rows count quota left.
 - **First Ring**, **Second Ring**, **First Percentage**, and **Second Percentage** each take one of 12 preset colors. Low-quota warnings take priority.
