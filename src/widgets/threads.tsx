@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Color, getPreferenceValues, Icon, Widget } from "@raycast/api";
 import { elapsedTime, threadRows } from "../model";
 import { CardActions, deviceIcon, providerIcon, workingSpinner } from "../presentation";
@@ -7,7 +7,8 @@ import { useActivity } from "../use-activity";
 
 export default function Threads() {
   const { machines, loading, error } = useActivity("threads");
-  const rows = threadRows(machines).slice(0, 6);
+  // The elapsed-time timer re-renders every second. Only rebuild rows when machines change.
+  const rows = useMemo(() => threadRows(machines).slice(0, 6), [machines]);
   const { showProjectIcon, showLocalDevice, showRemoteDevices } = getPreferenceValues<Preferences.Widgets.Threads>();
   const [now, setNow] = useState(Date.now);
   const timing = rows.some((t) => t.startedAt);

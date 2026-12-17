@@ -33,8 +33,19 @@ export function quotaMeters(style: QuotaStyle, values: number[], appearance: key
     return style === "nested" ? ring(left, color, i === 0 ? 13.5 : 7, 4) : ring(left, color, 12.5, 5);
   });
   const icons = style === "nested" && meters.length ? [meters.join("")] : meters;
-  return icons.map((body) => {
+  return icons.map(encode);
+}
+
+// Quotas change rarely compared with re-renders. Encode each distinct ring once.
+const encoded = new Map<string, string>();
+
+function encode(body: string) {
+  let image = encoded.get(body);
+  if (image === undefined) {
+    if (encoded.size >= 500) encoded.clear();
     const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 32 32">${body}</svg>`;
-    return "data:image/svg+xml;base64," + Buffer.from(svg).toString("base64");
-  });
+    image = "data:image/svg+xml;base64," + Buffer.from(svg).toString("base64");
+    encoded.set(body, image);
+  }
+  return image;
 }

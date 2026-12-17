@@ -86,8 +86,9 @@ export function useActivity(view: View) {
         if ((await LocalStorage.getItem("peers")) !== names) await LocalStorage.setItem("peers", names);
         if (stopped) return;
       }
+      const linked = new Set(peers.map((p) => p.environmentId));
       for (const [id, m] of rows) {
-        if (m.local || peers.some((p) => p.environmentId === id)) continue;
+        if (m.local || linked.has(id)) continue;
         watchers.get(id)?.();
         watchers.delete(id);
         rows.delete(id);

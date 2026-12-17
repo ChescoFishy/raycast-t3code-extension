@@ -45,11 +45,14 @@ function initials(title: string) {
   return (first + (second ?? first)).toUpperCase();
 }
 
+// Reuse one segmenter. Creating one per call is comparatively slow.
+const segmenter = new Intl.Segmenter(undefined, { granularity: "grapheme" });
+
 // Raycast treats a string icon as a URL or file path unless it is an emoji. Linked
 // machines supply this value, so accept only a few emoji graphemes.
 function isEmoji(value: unknown): value is string {
   if (typeof value !== "string" || value.length > 32) return false;
-  const graphemes = [...new Intl.Segmenter(undefined, { granularity: "grapheme" }).segment(value)];
+  const graphemes = [...segmenter.segment(value)];
   return (
     graphemes.length > 0 &&
     graphemes.length <= 2 &&
@@ -58,7 +61,21 @@ function isEmoji(value: unknown): value is string {
   );
 }
 
+// Widgets re-render every second while a timer runs. Encode each icon once.
+const cache = new Map<string, string>();
+
 export function projectIcon(project: Project, favicon?: string) {
+  const key = JSON.stringify([project.title, project.projectIcon, favicon]);
+  let image = cache.get(key);
+  if (image === undefined) {
+    if (cache.size >= 500) cache.clear();
+    image = renderProjectIcon(project, favicon);
+    cache.set(key, image);
+  }
+  return image;
+}
+
+function renderProjectIcon(project: Project, favicon?: string) {
   const icon = project.projectIcon;
   if (icon?.kind === "emoji" && isEmoji(icon.emoji)) return icon.emoji;
   if (!icon && favicon) return favicon;

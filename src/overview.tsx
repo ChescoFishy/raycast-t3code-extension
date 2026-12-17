@@ -10,6 +10,7 @@ import {
   Toast,
   Keyboard,
 } from "@raycast/api";
+import { useMemo } from "react";
 import { health, providerRows, quotaLabel, threadRows } from "./model";
 import {
   deviceIcon,
@@ -48,7 +49,7 @@ async function connect(id: string, name: string, reload: () => void) {
 
 function Windows({ id }: { id: string }) {
   const { machines, loading, error } = useActivity("providers");
-  const provider = providerRows(machines).find((p) => p.id === id);
+  const provider = useMemo(() => providerRows(machines).find((p) => p.id === id), [machines, id]);
   return (
     <List navigationTitle={provider?.name ?? "Usage Limits"} isLoading={loading}>
       <List.EmptyView title={error ?? provider?.hint ?? "No usage reported"} />
@@ -71,8 +72,8 @@ function Windows({ id }: { id: string }) {
 
 export default function Overview({ launchContext }: LaunchProps<{ launchContext: { id?: string } }>) {
   const { machines, loading, error, reload } = useActivity("overview");
-  const threads = threadRows(machines);
-  const providers = providerRows(machines);
+  const threads = useMemo(() => threadRows(machines), [machines]);
+  const providers = useMemo(() => providerRows(machines), [machines]);
   const refresh = (
     <Action title="Refresh" icon={Icon.ArrowClockwise} onAction={reload} shortcut={Keyboard.Shortcut.Common.Refresh} />
   );

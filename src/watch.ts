@@ -91,6 +91,11 @@ export function watch(
   const projects = new Map<string, Project>();
   const favicons = new Map<string, string>();
   const requested = new Map<string, string>();
+  // Share unchanged copies between updates instead of cloning both maps on every event.
+  let projectsView: ReadonlyMap<string, Project> | undefined;
+  let faviconsView: ReadonlyMap<string, string> | undefined;
+  const projectsSnapshot = () => (projectsView ??= new Map(projects));
+  const faviconsSnapshot = () => (faviconsView ??= new Map(favicons));
   function publish(patch: Partial<Machine>) {
     if (!stopped) update({ online: true, connected: true, ...patch });
   }
@@ -101,7 +106,7 @@ export function watch(
     const key = JSON.stringify([cwd, faviconPath]);
     if (requested.get(id) === key) return;
     requested.set(id, key);
-    favicons.delete(id);
+    if (favicons.delete(id)) faviconsView = undefined;
     client
       .request<{ relativeUrl: string }>("assets.createUrl", {
         resource: { _tag: "project-favicon", cwd, path: faviconPath ?? undefined },
@@ -111,7 +116,8 @@ export function watch(
         const url = new URL(relativeUrl, session.origin);
         if (url.origin !== session.origin || !url.pathname.startsWith("/api/assets/")) return;
         favicons.set(id, url.href);
-        publish({ favicons: new Map(favicons) });
+        faviconsView = undefined;
+        publish({ favicons: faviconsSnapshot() });
       })
       .catch(() => {
         // The project monogram remains available when the asset service is offline.
@@ -128,13 +134,14 @@ export function watch(
           const changed = applyShell(threads, event);
           const projectChange = view === "threads" && applyProjects(projects, event);
           if (!changed && !projectChange) return;
+          if (projectChange) projectsView = undefined;
           const list = [...threads.values()];
           if (view !== "threads") return publish({ threads: list });
           for (const { thread } of threadActivity(list)) {
             const project = thread.projectId && projects.get(thread.projectId);
             if (project && !project.projectIcon) loadFavicon(client, project);
           }
-          publish({ threads: list, projects: new Map(projects), favicons: new Map(favicons) });
+          publish({ threads: list, projects: projectsSnapshot(), favicons: faviconsSnapshot() });
         },
       );
       client.subscribe<ConfigEvent>(

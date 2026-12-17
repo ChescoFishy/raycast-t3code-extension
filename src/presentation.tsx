@@ -96,32 +96,37 @@ export function machineIcon(machine: Machine) {
 
 const ramIcon = { source: "memory.svg", tintColor: Color.SecondaryText };
 
+function metric(icon: Image.ImageLike, value: string, tooltip: string): Widget.Accessory {
+  return { icon, tooltip, text: { value, color: parseInt(value) >= 90 ? Color.Red : Color.SecondaryText } };
+}
+
 export function metrics(machine: Machine, selected: MachineMetric[] = defaultMetrics): Widget.Accessory[] {
-  const h = health(machine);
   if (!machine.local && !machine.connected)
     return [{ text: "Connect", icon: Icon.Link, tooltip: "Connect in T3 Code Activity" }];
   if (!machine.online) return [{ text: "Offline" }];
-  const metric = (icon: Image.ImageLike, value: string, tooltip: string) => ({
-    icon,
-    tooltip,
-    text: { value, color: parseInt(value) >= 90 ? Color.Red : Color.SecondaryText },
+  const h = health(machine);
+  return selected.map((key): Widget.Accessory => {
+    switch (key) {
+      case "cpu":
+        return metric(Icon.ComputerChip, h.cpu, "CPU usage");
+      case "memory":
+        return metric(ramIcon, h.ram, "Memory used");
+      case "diskUsage":
+        return metric(Icon.HardDrive, h.disk, "Disk used");
+      case "diskSpace":
+        return {
+          icon: Icon.HardDrive,
+          text: { value: h.diskFree, color: Color.SecondaryText },
+          tooltip: "Free disk space",
+        };
+      case "threads":
+        return {
+          icon: Icon.SpeechBubble,
+          text: { value: String(h.running ?? "—"), color: h.running ? Color.Green : Color.SecondaryText },
+          tooltip: "Active threads",
+        };
+    }
   });
-  const accessories: Record<MachineMetric, () => Widget.Accessory> = {
-    cpu: () => metric(Icon.ComputerChip, h.cpu, "CPU usage"),
-    memory: () => metric(ramIcon, h.ram, "Memory used"),
-    diskUsage: () => metric(Icon.HardDrive, h.disk, "Disk used"),
-    diskSpace: () => ({
-      icon: Icon.HardDrive,
-      text: { value: h.diskFree, color: Color.SecondaryText },
-      tooltip: "Free disk space",
-    }),
-    threads: () => ({
-      icon: Icon.SpeechBubble,
-      text: { value: String(h.running ?? "—"), color: h.running ? Color.Green : Color.SecondaryText },
-      tooltip: "Active threads",
-    }),
-  };
-  return selected.map((key) => accessories[key]());
 }
 
 export const workingSpinner = "working.svg";
@@ -147,15 +152,17 @@ export function quotas(
   const { style, colors, textColors } = settings ?? {};
   const meters =
     style && style !== "none" ? quotaMeters(style, summary.map(remainingPercent), environment.appearance, colors) : [];
+  const texts = summary.map((w) => quotaText(w));
+  const units = summary.map(period);
   if (style === "nested") {
     const tooltip = summary
-      .map((w, i) => (i === 0 ? "Outer" : "Inner") + " · " + period(w) + " · " + quotaText(w).value + " left")
+      .map((w, i) => (i === 0 ? "Outer" : "Inner") + " · " + units[i] + " · " + texts[i].value + " left")
       .join("\n");
     accessories.push({ icon: meters[0], tooltip });
   }
   for (const [i, w] of summary.entries()) {
-    const text = quotaText(w);
-    const unit = period(w);
+    const text = texts[i];
+    const unit = units[i];
     const tooltip =
       quotaLabel(w) +
       " · " +

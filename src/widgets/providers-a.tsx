@@ -1,4 +1,5 @@
 import { getPreferenceValues, Widget } from "@raycast/api";
+import { useMemo } from "react";
 import { providerRows } from "../model";
 import { CardActions, providerIcon, quotas, workingSpinner } from "../presentation";
 import { preferenceSettings, ringRows } from "../provider-rings";
@@ -12,7 +13,8 @@ export default function Providers() {
   const prefs = getPreferenceValues<Preferences.Widgets.ProvidersA>();
   const settings = saved && preferenceSettings(prefs, saved);
   const limit = [3, 6, 9].includes(Number(prefs.limit)) ? Number(prefs.limit) : 9;
-  const rows = settings ? ringRows(providerRows(machines), settings) : [];
+  const providers = useMemo(() => providerRows(machines), [machines]);
+  const rows = settings ? ringRows(providers, settings) : [];
   return (
     <Widget.List layout="rows" isLoading={loading || !settings} actions={<CardActions configureUsage />}>
       <Widget.EmptyState

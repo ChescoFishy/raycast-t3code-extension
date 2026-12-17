@@ -113,6 +113,8 @@ function needsInput(t: Thread) {
   if (t.hasActionableProposedPlan && t.interactionMode === "plan" && !working(t)) return "Plan";
 }
 
+const workingStatuses = new Set(["preparing", "starting", "running", "waiting"]);
+
 export function working(t: Thread) {
   if (t.archivedAt || t.deletedAt || t.blockedOnThreadWait) return false;
   if (
@@ -121,7 +123,7 @@ export function working(t: Thread) {
     t.pendingRuntimeRequest.blocking !== false
   )
     return false;
-  return ["preparing", "starting", "running", "waiting"].includes(t.activityRunStatus ?? t.status);
+  return workingStatuses.has(t.activityRunStatus ?? t.status);
 }
 
 // A provider such as Antigravity can serve models from several families.
@@ -201,12 +203,29 @@ export function threadRows(machines: Machine[]) {
       }),
     );
   const waiting = rows.filter((row) => row.input);
-  return (waiting.length ? waiting : rows).sort((a, b) => Date.parse(b.time) - Date.parse(a.time));
+  // Parse each timestamp once instead of on every comparison.
+  const times = new Map<string, number>();
+  const time = (value: string) => {
+    let parsed = times.get(value);
+    if (parsed === undefined) times.set(value, (parsed = Date.parse(value)));
+    return parsed;
+  };
+  return (waiting.length ? waiting : rows).sort((a, b) => time(b.time) - time(a.time));
 }
+
+// The same accounts are hashed on every update. Reuse digests, within a bound.
+const usageIds = new Map<string, string>();
 
 // Keep account details and source URLs out of widget IDs and launch contexts.
 function usageId(...parts: string[]) {
-  return "usage/" + createHash("sha256").update(JSON.stringify(parts)).digest("hex").slice(0, 24);
+  const key = JSON.stringify(parts);
+  let id = usageIds.get(key);
+  if (id === undefined) {
+    if (usageIds.size >= 1000) usageIds.clear();
+    id = "usage/" + createHash("sha256").update(key).digest("hex").slice(0, 24);
+    usageIds.set(key, id);
+  }
+  return id;
 }
 
 function sourceId(machine: Machine, source: Source) {
@@ -230,6 +249,8 @@ function resetKey(driver: string, instanceId: string, windows: Quota[]) {
 
 function readings(machine: Machine) {
   const busy = new Set(machine.threads?.filter(working).map((t) => t.providerInstanceId));
+  const providers = new Map<string, Provider>();
+  for (const p of machine.providers ?? []) if (!providers.has(p.instanceId)) providers.set(p.instanceId, p);
   function reading(id: string, name: string, driver: string, limits?: Limits, auth?: Account) {
     const email = auth?.email?.trim().toLowerCase();
     const fingerprint = limits?.credentialFingerprint;
@@ -268,7 +289,7 @@ function readings(machine: Machine) {
       rows.push({ ...reading(id, name, a.driver, a.usageLimits, a), active: false, reset: undefined });
     });
     for (const a of source.quotaAccounts ?? []) {
-      const provider = machine.providers?.find((p) => p.instanceId === a.providerInstanceId);
+      const provider = a.providerInstanceId === undefined ? undefined : providers.get(a.providerInstanceId);
       const limits = { windows: a.windows, checkedAt: source.checkedAt };
       rows.push({
         ...reading(usageId(prefix, "quota", a.id), a.label, provider?.driver ?? "", limits),
@@ -388,15 +409,17 @@ export const machineMetrics = ["cpu", "memory", "diskSpace", "diskUsage", "threa
 export type MachineMetric = (typeof machineMetrics)[number];
 export const defaultMetrics: MachineMetric[] = ["cpu", "memory", "threads"];
 
+const validMetrics = new Set<string>(machineMetrics);
+
 // Up to three distinct metrics, in the order chosen. Blank or unknown choices are skipped.
 export function chosenMetrics(choices: (string | undefined)[]) {
-  const valid = new Set<string>(machineMetrics);
-  return [...new Set(choices.filter((c): c is MachineMetric => !!c && valid.has(c)))].slice(0, 3);
+  return [...new Set(choices.filter((c): c is MachineMetric => !!c && validMetrics.has(c)))].slice(0, 3);
 }
+
+const units = ["B", "KB", "MB", "GB", "TB", "PB"];
 
 function bytes(value?: number) {
   if (value == null || !Number.isFinite(value) || value < 0) return "—";
-  const units = ["B", "KB", "MB", "GB", "TB", "PB"];
   let i = 0;
   while (value >= 1000 && i < units.length - 1) {
     value /= 1000;

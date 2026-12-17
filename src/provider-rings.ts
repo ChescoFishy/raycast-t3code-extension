@@ -66,7 +66,9 @@ export function providerName(key: string) {
 }
 
 export function selectedRows<T extends ProviderRow>(rows: T[], providers: string[]) {
-  return providers.length ? rows.filter((row) => providers.includes(providerKey(row))) : rows;
+  if (!providers.length) return rows;
+  const keys = new Set(providers);
+  return rows.filter((row) => keys.has(providerKey(row)));
 }
 
 function groupRows(rows: ProviderRow[], getKey: (row: ProviderRow) => string) {

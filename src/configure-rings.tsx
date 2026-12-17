@@ -1,5 +1,5 @@
 import { Action, ActionPanel, Form, Icon, popToRoot, showToast, Toast } from "@raycast/api";
-import { memo, useState } from "react";
+import { memo, useMemo, useState } from "react";
 import { providerRows } from "./model";
 import { providerIcon } from "./presentation";
 import {
@@ -70,9 +70,13 @@ function Editor({ rows, initial, loading }: { rows: AccountOption[]; initial: Ri
   const [providers, setProviders] = useState(initial.providers);
   const [pools, setPools] = useState(initial.pools);
   const [weights, setWeights] = useState<Record<string, string>>({});
-  const options = [...new Set([...rows.map(providerKey), ...initial.providers])].sort();
-  const selected = selectedRows(rows, providers);
-  const labels = accountLabels(selected);
+  const options = useMemo(
+    () => [...new Set([...rows.map(providerKey), ...initial.providers])].sort(),
+    [rows, initial.providers],
+  );
+  // Typing re-renders the form on every keystroke. Keep derived rows until their inputs change.
+  const selected = useMemo(() => selectedRows(rows, providers), [rows, providers]);
+  const labels = useMemo(() => accountLabels(selected), [selected]);
 
   const poolFields =
     pools.length < 6 && (!pools.length || pools[pools.length - 1].accounts.length) ? [...pools, emptyPool] : pools;
@@ -155,7 +159,8 @@ function Editor({ rows, initial, loading }: { rows: AccountOption[]; initial: Ri
       {poolFields.map((pool, index) => {
         const taken = new Set(pools.flatMap((p, i) => (i === index ? [] : p.accounts)));
         const visible = selected.filter((row) => !taken.has(row.id));
-        const missing = pool.accounts.filter((id) => !visible.some((row) => row.id === id));
+        const shown = new Set(visible.map((row) => row.id));
+        const missing = pool.accounts.filter((id) => !shown.has(id));
         return (
           <PoolFields
             key={index}
