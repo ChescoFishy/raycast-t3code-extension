@@ -53,7 +53,6 @@ function Editor({
   }
   return (
     <Form
-      navigationTitle="Hide Environments in Widgets"
       isLoading={loading}
       actions={
         <ActionPanel>

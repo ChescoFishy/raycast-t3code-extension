@@ -117,7 +117,6 @@ function Editor({ rows, initial, loading }: { rows: AccountOption[]; initial: Ri
   }
   return (
     <Form
-      navigationTitle="Configure Providers and Pools"
       isLoading={loading}
       actions={
         <ActionPanel>
